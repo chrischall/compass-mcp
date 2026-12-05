@@ -76,9 +76,9 @@ src/
                         #   bridge health lives in compass_healthcheck, not in
                         #   session rows)
 
-tests/                  # mirrors src/ (incl. tests/tools/*), plus tests/helpers.ts harness,
-                        #   features.test.ts, and version-sync.test.ts (asserts every
-                        #   `// x-release-please-version` line matches package.json).
+tests/                  # mirrors src/ (incl. tests/tools/*). The contract tests (boot,
+                        #   annotations, mint hints, packaging, version sync) use the
+                        #   @chrischall/mcp-utils/test kit over tests/_tools.ts.
                         #   Tool tests mock CompassClient.fetchHtml.
 ```
 
@@ -87,11 +87,12 @@ Each `tools/*.ts` file exports `registerXxxTools(server, client)` (or `(server)`
 ## Commands
 
 ```bash
-npm run build          # tsc --noEmit + esbuild bundle → dist/bundle.js
-npm test               # vitest, mocked transport, no network
+npm run build          # tsc --noEmit + mcp-utils-bundle → dist/bundle.js
+npm test               # typecheck (src + tests) then vitest, mocked transport, no network
 npm run test:watch
 npm run test:coverage  # v8 coverage, no thresholds
-npx tsc --noEmit       # typecheck only
+npm run typecheck      # typecheck src + tests (tsconfig.test.json)
+npm run skills:check   # generated SKILL.md sections match the built server (after build)
 node dist/bundle.js    # launch the MCP server over stdio (also opens WS)
 ```
 
@@ -102,7 +103,8 @@ No env vars required. Auth lives in the user's signed-in compass.com tab via the
 Optional:
 
 ```
-COMPASS_WS_PORT=37149            # override the fetchproxy WebSocket port
+COMPASS_WS_PORT=<port>           # override the fetchproxy WebSocket port
+                                 # (unset: FETCHPROXY_WS_PORT ?? 37149)
 COMPASS_COMMUNITIES_FILE=<path>  # JSON string-array of community names for
                                  # feature extraction; overrides the built-in
                                  # Lake Lure / mountain-NC default vocabulary
@@ -128,35 +130,12 @@ COMPASS_COMMUNITIES_FILE=<path>  # JSON string-array of community names for
 - **No market-trends endpoint.** Compass doesn't expose region-level market data in the SSR blob the way Redfin's `market-trends` endpoint does. Deferred to a later version pending more probing.
 - **Sign-in detection.** `src/client.ts::throwIfSignInPage` flags `/login` URL redirects and the AWS WAF challenge interstitial (body matches both `awswaf.com` AND `challenge.js` AND body < 80 KB).
 
-## Publishing constraints
+## Publishing and versioning
 
-The MCP Registry's [server.schema.json](https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json) caps `server.json`'s `description` at **100 characters**. Values over that fail `mcp-publisher publish` with HTTP 422 (`validation failed: expected length <= 100, location: body.description`). The other description fields (`manifest.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`) have no published length constraint and can stay longer.
-
-Sanity-check before committing a description change:
-
-```bash
-jq -r '.description | length' server.json
-```
-
-## Versioning
-
-Version appears in SEVEN places — all must match. `release-please-config.json` registers them as `extra-files` and bumps them in one PR per release:
-
-1. `package.json` → `"version"`
-2. `package-lock.json` → kept in sync by `npm install --package-lock-only`
-3. `src/index.ts` → `VERSION` const (annotated with `// x-release-please-version`) + startup banner
-4. `manifest.json` → `"version"`
-5. `server.json` → `"version"` and `packages[].version`
-6. `.claude-plugin/plugin.json` → `"version"`
-7. `.claude-plugin/marketplace.json` → `metadata.version` + `plugins[].version`
-
-### Release flow
-
-Commits land on `main` via PR. release-please (`.github/workflows/release-please.yml`) opens or updates a release PR whenever Conventional-Commit messages (`feat:`, `fix:`, etc.) accumulate. Merging the release PR creates the tag and a GitHub Release; the `publish` job then packs `.mcpb` + `.skill`, publishes to npm with provenance, and pushes to the MCP Registry.
-
-### Important
-
-Do NOT manually bump versions or create tags unless the user explicitly asks. release-please owns versioning.
+The `server.json` 100-char description limit, the version-carrying files and
+the release flow are in `chrischall/workflows` `docs/fleet-conventions.md`
+(release-please owns versions; `tests/version-sync.test.ts` checks the
+release-please `extra-files`, including `src/index.ts`'s `VERSION`).
 
 <!-- pr-workflow:v3 -->
 ## Pull requests & release notes
@@ -175,4 +154,3 @@ write-verification, transport archetypes, testing traps) live in
 - Don't add IP-rotation or TLS-impersonation libraries. The whole design is "every request rides the user's own browser session via fetchproxy." Adding cycletls / curl-impersonate / Playwright would replace that with a separate stand-in identity — which both defeats the design and adds engineering surface.
 - Don't paste cookies or env-configure auth. Auth lives in the browser.
 - Don't register tools that can't be tested against a mock `CompassClient`. All tool logic should be behind `fetchHtml` so tests can drive it without a real WS.
-- Don't bump versions speculatively. release-please owns that.

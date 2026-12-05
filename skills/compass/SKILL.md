@@ -12,11 +12,18 @@ MCP server for Compass — natural-language access to listings, property records
 
 > ⚠️ Compass does not publish a public consumer API. Unlike portals with a JSON API surface, **compass.com is a server-rendered React app** — there are no `/api/...` data endpoints to call. Every tool extracts state from the inline scripts each page server-renders (`global.uc.sharedReactAppProps.initialResults` for search, `window.__INITIAL_DATA__.props.listingRelation.listing` for homedetails). Requests are dispatched through your own signed-in browser tab via the ContextMint Bridge extension. Use at your own discretion.
 
+<!-- fleet:setup -->
 ## Setup
 
-### 1. Install compass-mcp
+### Hosted (claude.ai connector)
 
-`.mcp.json` (project) or `~/.claude/mcp.json` (global):
+Add `https://mcp.nullnet.app/c/<account>/compass/mcp` as a custom connector in claude.ai (Settings → Connectors), with your mcp-host account name for `<account>`. Nothing runs on your machine, but your browser does: the hosted server reaches Compass through your signed-in tab, so the ContextMint Bridge steps below still apply.
+
+### Local (Claude Code, Claude Desktop, any MCP client)
+
+Claude Desktop: install the `.mcpb` from the [releases](https://github.com/chrischall/compass-mcp/releases).
+
+Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 
 ```json
 {
@@ -29,18 +36,22 @@ MCP server for Compass — natural-language access to listings, property records
 }
 ```
 
-### 2. Install the ContextMint Bridge extension (one-time, shared across all fetchproxy-based MCPs)
+| Variable | Required | What |
+| --- | --- | --- |
+| `COMPASS_WS_PORT` | no | Override the fetchproxy WebSocket port (default 37149). |
+| `COMPASS_COMMUNITIES_FILE` | no | Path to a JSON string-array of community names for feature extraction; overrides the built-in Lake Lure / mountain-NC default vocabulary. |
 
-Get it from the [ContextMint Bridge releases](https://github.com/nullnet-app/contextmint-bridge/releases):
+### Browser bridge (ContextMint Bridge)
 
-- **Chrome:** unzip the Chrome zip, then `chrome://extensions` → Developer mode → Load unpacked → pick the unzipped folder.
-- **Safari:** the bridge ships inside the ContextMint app; you enable it in Safari's settings. The ContextMint app has no public download yet, so there is no Safari install link to give — use Chrome for now.
+Compass is reached through your own signed-in browser tab, so it needs the **ContextMint Bridge** extension (the renamed fetchproxy extension, same maintainer):
 
-ContextMint Bridge is the fetchproxy extension renamed, from the same maintainer ([fetchproxy's README](https://github.com/chrischall/fetchproxy#extension) points to it); its source is public, so build it yourself or verify a release zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`.
+- **Install:** from the Chrome Web Store or, for Safari, the App Store (both list it as ContextMint Bridge); or load the Chrome zip from [nullnet-app/contextmint-bridge releases](https://github.com/nullnet-app/contextmint-bridge/releases) unpacked (`chrome://extensions` → Developer mode → Load unpacked), verifying it first with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`.
+- **Sign in** to Compass in that browser and leave a tab open.
+- **Pair once:** the first call prints an 8-digit pair code (`NNNN-NNNN`); check it matches the extension popup and approve. The approval persists.
+- **Two browsers with the extension?** The other one prints a fresh pair code on every call while the call still succeeds. Do not approve those codes.
+<!-- /fleet:setup -->
 
-### 3. Open compass.com and sign in.
-
-That's it. No API keys, no env vars.
+No API keys and no credentials: sign into compass.com in the bridged browser and leave the tab open.
 
 ## Tools
 
@@ -86,13 +97,21 @@ That's it. No API keys, no env vars.
 - "Compare these three Compass listings" → `compass_compare_properties`
 - "Monthly payment on a $500k home, 20% down, 6.5% rate" → `compass_calculate_mortgage`
 
+<!-- fleet:context-groups -->
 ## In context groups
 
-compass-mcp joins the **home** group. Every tool except `compass_healthcheck` carries a `_meta.mint` hint with `domain: home`; every read is a `lookup` (the session-registry writes are `other`).
+Compass is a member of the **home** group (mcp-host context groups): 17 of 18 tools carry `_meta.mint`; `compass_healthcheck` carries none.
+
+- Nothing here answers **what's new** or **what's due** or **what's on**.
+- Every other hinted tool, by intent:
+  - **lookup:** `compass_search_properties`, `compass_get_property`, `compass_get_saved_homes`, `compass_get_saved_searches`, `compass_calculate_mortgage`, `compass_get_price_history`, `compass_compare_properties`, `compass_calculate_affordability`, `compass_get_property_photos`, `compass_get_by_address`, `compass_bulk_get`, `compass_resolve_addresses`, `compass_get_comparable_rentals`, `compass_get_agent_listings`
+  - **other:** `compass_register_session`, `compass_set_active_session`, `compass_get_session_context`
+- **Browser-bridged:** every call rides your signed-in tab through the ContextMint Bridge, so when the browser is closed (or the extension is not connected) the group answers that Compass needs your browser open, rather than an empty list.
+<!-- /fleet:context-groups -->
 
 - **No canonical reads.** Compass is a listings search: every read needs a location, address or listing the person names, so it answers no "what's new / due / on at home?" question by itself, and it declares no `subject` (there is no listable set of the person's homes or accounts).
 - **Compound asks** reach it by name, not by intent: "anything new at home, and what's 12 Elm St listed at on Compass?" — the group answers the first half from its canonical members and routes the second to `compass_get_by_address` → `compass_get_property`.
-- **Browser-bridged.** Every network call rides the signed-in compass.com tab through the ContextMint Bridge, so when the browser is closed the group answers "Compass needs your browser open" for it rather than failing the whole ask. The calculators (`compass_calculate_mortgage` / `compass_calculate_affordability`) are local and still answer.
+- The calculators (`compass_calculate_mortgage` / `compass_calculate_affordability`) are local and still answer when the browser is closed.
 
 ## Gotchas
 
