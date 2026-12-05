@@ -39,7 +39,7 @@ describe('toCompassMortgage adapter shape (realty-core → compass)', () => {
   });
 
   it('drops total_paid_over_loan and the interest_rate echo', () => {
-    const out = toCompassMortgage(breakdown) as Record<string, unknown>;
+    const out = toCompassMortgage(breakdown) as unknown as Record<string, unknown>;
     expect(out.total_paid_over_loan).toBeUndefined();
     expect(out.interest_rate).toBeUndefined();
     expect(out.monthly_total).toBeUndefined();

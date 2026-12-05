@@ -19,6 +19,16 @@ import { createTestHarness, parseToolResult } from '../helpers.js';
 const DEFAULT_STATUS: BridgeStatus = {
   role: 'host',
   port: 37149,
+  host: '127.0.0.1',
+  bridgeReviveDelayMs: 2_000,
+  session: {
+    state: 'linked',
+    pairCode: null,
+    extensionConnected: true,
+    unavailableCapabilities: [],
+    features: [],
+    platform: null,
+  },
   serverVersion: '0.0.0',
   fetchTimeoutMs: 30_000,
   lastSuccessAt: null,
@@ -64,6 +74,12 @@ function stubClient(args: {
     last_failure_at: status.lastFailureAt,
     last_failure_reason: status.lastFailureReason,
     consecutive_failures: status.consecutiveFailures,
+    session_state: status.session.state,
+    pending_pair_code: status.session.pairCode,
+    extension_connected: status.session.extensionConnected,
+    last_extension_message_at: status.lastExtensionMessageAt,
+    unavailable_capabilities: status.session.unavailableCapabilities,
+    platform: status.session.platform,
   };
 
   const runProbe = vi.fn(
@@ -168,7 +184,6 @@ describe('compass_healthcheck tool', () => {
       fetchHtml: vi.fn().mockRejectedValue(
         new FetchproxyBridgeDownError({
           url: 'https://www.compass.com/robots.txt',
-          elapsedMs: 11,
           role: null,
           port: 37149,
           originalError: 'Could not establish connection.',
@@ -249,7 +264,6 @@ describe('compass_healthcheck tool', () => {
       fetchHtml: vi.fn().mockRejectedValue(
         new FetchproxyBridgeDownError({
           url: 'https://www.compass.com/robots.txt',
-          elapsedMs: 14,
           role: 'peer',
           port: 37149,
           originalError:
