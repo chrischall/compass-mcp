@@ -7,7 +7,7 @@ import {
 } from '../../src/transport-fetchproxy.js';
 import { classifyBridgeError } from '@chrischall/mcp-utils/fetchproxy';
 import type { BridgeStatus, BridgeProbeResult } from '../../src/transport.js';
-import { createTestHarness, parseToolResult } from '../helpers.js';
+import { createTestHarness, parseToolResult } from '@chrischall/mcp-utils/test';
 
 // compass_healthcheck is now factored onto mcp-utils'
 // registerBridgeHealthcheckTool (the /fetchproxy subpath). These tests drive

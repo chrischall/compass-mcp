@@ -9,7 +9,7 @@ import {
   registerByAddressTools,
 } from '../../src/tools/by-address.js';
 import { SessionNotAuthenticatedError } from '../../src/client.js';
-import { createTestHarness, parseToolResult } from '../helpers.js';
+import { createTestHarness, parseToolResult } from '@chrischall/mcp-utils/test';
 
 const mockFetchHtml = vi.fn();
 const mockFetchJson = vi.fn();

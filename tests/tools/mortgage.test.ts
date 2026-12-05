@@ -3,7 +3,7 @@ import {
   registerMortgageTools,
   toCompassMortgage,
 } from '../../src/tools/mortgage.js';
-import { createTestHarness, parseToolResult } from '../helpers.js';
+import { createTestHarness, parseToolResult } from '@chrischall/mcp-utils/test';
 
 let harness: Awaited<ReturnType<typeof createTestHarness>>;
 afterAll(async () => {

@@ -1,167 +1,63 @@
 // Context-group hints (`_meta.mint`, the mcp-host context-groups contract),
-// read off the MCP wire (tools/list) — what a host sees — so the shared
-// registrars (realty-core calculators, the mcp-utils session trio) are held to
-// the same rules as the tools this repo registers itself.
-import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
-import type { CompassClient } from '../src/client.js';
-import { registerSearchTools } from '../src/tools/search.js';
-import { registerPropertyTools } from '../src/tools/properties.js';
-import { registerSavedTools } from '../src/tools/saved.js';
-import { registerMortgageTools } from '../src/tools/mortgage.js';
-import { registerHistoryTools } from '../src/tools/history.js';
-import { registerCompareTools } from '../src/tools/compare.js';
-import { registerAffordabilityTools } from '../src/tools/affordability.js';
-import { registerPhotosTools } from '../src/tools/photos.js';
-import { registerHealthcheckTools } from '../src/tools/healthcheck.js';
-import { registerByAddressTools } from '../src/tools/by-address.js';
-import { registerAgentListingsTools } from '../src/tools/agent-listings.js';
-import { registerSessionTools } from '../src/tools/session.js';
-import { registerComparableRentalsTools } from '../src/tools/comparable-rentals.js';
-import { registerBulkGetTools } from '../src/tools/bulk-get.js';
-import { registerResolveAddressesTools } from '../src/tools/resolve-addresses.js';
-import { createSessionRegistry } from '@chrischall/mcp-utils/session';
-import { createTestHarness } from './helpers.js';
-
-type Mint = Record<string, unknown>;
-interface Listed {
-  name: string;
-  inputSchema: { properties?: Record<string, { enum?: unknown[] }> };
-  annotations?: { readOnlyHint?: boolean };
-  _meta?: { mint?: Mint };
-}
-
-const mockClient = { fetchHtml: vi.fn(), fetchJson: vi.fn() } as unknown as CompassClient;
-
-const DOMAINS = ['school', 'home', 'work', 'family', 'health', 'money', 'travel', 'food'];
-const INTENTS = ['whats-new', 'whats-due', 'whats-on', 'lookup', 'turn-on-off', 'send', 'change', 'other'];
-const CANONICAL_INTENTS = ['whats-new', 'whats-due', 'whats-on'];
-const KEYS = ['domain', 'intent', 'canonical', 'subject', 'when', 'aliases'];
+// read off tools/list (see tests/_tools.ts). The contract rules come from the
+// mcp-utils /test kit; the intent table below is this server's decision.
+import { describe, it, expect } from 'vitest';
+import { z } from 'zod';
+import { expectMintHintContract, listRegisteredTools, mintHintReport } from '@chrischall/mcp-utils/test';
+import { homeMeta, withHint } from '../src/tools/hints.js';
+import { servedTools } from './_tools.js';
 
 /**
  * The intent every tool declares — this table is the assertion, so a new tool
  * cannot skip the decision. Compass is a listings search: nothing here answers
  * "what's new / due / on for me" without a location the person has not said,
- * so every read is a lookup and nothing is canonical.
+ * so every read is a lookup and nothing is canonical. The session trio is
+ * process-local bookkeeping, so it is `other`.
  */
-const EXPECTED_INTENT: Record<string, string> = {
-  compass_search_properties: 'lookup',
-  compass_get_property: 'lookup',
-  compass_get_property_photos: 'lookup',
-  compass_get_price_history: 'lookup',
-  compass_compare_properties: 'lookup',
-  compass_bulk_get: 'lookup',
-  compass_get_comparable_rentals: 'lookup',
-  compass_get_saved_homes: 'lookup',
-  compass_get_saved_searches: 'lookup',
-  compass_calculate_mortgage: 'lookup',
-  compass_calculate_affordability: 'lookup',
-  compass_get_by_address: 'lookup',
-  compass_resolve_addresses: 'lookup',
-  compass_get_agent_listings: 'lookup',
-  compass_get_session_context: 'other',
-  compass_register_session: 'other',
-  compass_set_active_session: 'other',
+const EXPECTED_BY_INTENT: Record<string, string[]> = {
+  lookup: [
+    'compass_search_properties',
+    'compass_get_property',
+    'compass_get_property_photos',
+    'compass_get_price_history',
+    'compass_compare_properties',
+    'compass_bulk_get',
+    'compass_get_comparable_rentals',
+    'compass_get_saved_homes',
+    'compass_get_saved_searches',
+    'compass_calculate_mortgage',
+    'compass_calculate_affordability',
+    'compass_get_by_address',
+    'compass_resolve_addresses',
+    'compass_get_agent_listings',
+  ],
+  other: ['compass_get_session_context', 'compass_register_session', 'compass_set_active_session'],
 };
 
-let harness: Awaited<ReturnType<typeof createTestHarness>>;
-let tools: Listed[];
-
-beforeAll(async () => {
-  harness = await createTestHarness((server) => {
-    registerSearchTools(server, mockClient);
-    registerPropertyTools(server, mockClient);
-    registerSavedTools(server, mockClient);
-    registerMortgageTools(server);
-    registerHistoryTools(server, mockClient);
-    registerCompareTools(server, mockClient);
-    registerAffordabilityTools(server);
-    registerPhotosTools(server, mockClient);
-    registerHealthcheckTools(server, mockClient);
-    registerByAddressTools(server, mockClient);
-    registerAgentListingsTools(server, mockClient);
-    registerBulkGetTools(server, mockClient);
-    registerResolveAddressesTools(server, mockClient);
-    registerComparableRentalsTools(server, mockClient);
-    registerSessionTools(server, createSessionRegistry());
-  });
-  tools = (await harness.client.listTools()).tools as Listed[];
-});
-
-afterAll(async () => {
-  if (harness) await harness.close();
-});
-
-const hinted = (): Listed[] => tools.filter((t) => t.name !== 'compass_healthcheck');
+const sorted = (r: Record<string, string[]>) =>
+  Object.fromEntries(Object.entries(r).map(([k, v]) => [k, [...v].sort()]));
 
 describe('_meta.mint on tools/list', () => {
-  it('names every served tool except the healthcheck', () => {
-    expect(tools.map((t) => t.name).sort()).toEqual(
-      [...Object.keys(EXPECTED_INTENT), 'compass_healthcheck'].sort()
-    );
+  it('meets the host contract, all in the home domain', async () => {
+    expectMintHintContract(await servedTools(), { prefix: 'compass', domain: 'home' });
   });
 
-  it.each(Object.entries(EXPECTED_INTENT))('%s declares domain home and intent %s', (name, intent) => {
-    const mint = tools.find((t) => t.name === name)?._meta?.mint;
-    expect(mint, name).toBeDefined();
-    expect(mint!.domain).toBe('home');
-    expect(mint!.intent).toBe(intent);
+  it('declares the intent table, with no canonical read and no subject', async () => {
+    const tools = await servedTools();
+    const report = mintHintReport(tools, { prefix: 'compass' });
+    expect(sorted(report.byIntent)).toEqual(sorted(EXPECTED_BY_INTENT));
+    expect(report.canonical).toEqual([]);
+    expect(tools.filter((t) => t._meta?.mint && 'subject' in (t._meta.mint as object)).map((t) => t.name)).toEqual([]);
   });
 
-  it('the healthcheck joins no group', () => {
-    expect(tools.find((t) => t.name === 'compass_healthcheck')?._meta?.mint).toBeUndefined();
+  it('the healthcheck joins no group', async () => {
+    const hc = (await servedTools()).find((t) => t.name === 'compass_healthcheck');
+    expect(hc?._meta?.mint).toBeUndefined();
   });
 
-  it('every hint is shaped per the host contract', () => {
-    for (const t of hinted()) {
-      const mint = t._meta!.mint!;
-      const props = t.inputSchema.properties ?? {};
-      expect(Object.keys(mint).filter((k) => !KEYS.includes(k)), t.name).toEqual([]);
-      expect(DOMAINS, t.name).toContain(mint.domain);
-      expect(INTENTS, t.name).toContain(mint.intent);
-      if ('subject' in mint) expect(props, t.name).toHaveProperty(mint.subject as string);
-      if ('when' in mint) {
-        const when = mint.when as Record<string, string>;
-        expect(Object.keys(when).sort(), t.name).toEqual(['end', 'start']);
-        expect(props, t.name).toHaveProperty(when.start);
-        expect(props, t.name).toHaveProperty(when.end);
-      }
-      if ('aliases' in mint) {
-        const aliases = mint.aliases as string[];
-        expect(aliases.length, t.name).toBeGreaterThan(0);
-        expect(aliases.length, t.name).toBeLessThanOrEqual(8);
-        for (const a of aliases) {
-          expect(a.length, t.name).toBeLessThanOrEqual(40);
-          expect(a, t.name).toBe(a.toLowerCase());
-          expect(a, t.name).not.toMatch(/^compass_/);
-        }
-      }
-    }
-  });
-
-  it('canonical only on a read-only whats-new/due/on tool, at most one per intent, with a brief view', () => {
-    const canonical = hinted().filter((t) => t._meta!.mint!.canonical !== undefined);
-    const perIntent = new Map<string, number>();
-    for (const t of canonical) {
-      const mint = t._meta!.mint!;
-      expect(mint.canonical, t.name).toBe(true);
-      expect(t.annotations?.readOnlyHint, t.name).toBe(true);
-      expect(CANONICAL_INTENTS, t.name).toContain(mint.intent);
-      expect(t.inputSchema.properties?.view?.enum, t.name).toContain('brief');
-      perIntent.set(mint.intent as string, (perIntent.get(mint.intent as string) ?? 0) + 1);
-    }
-    for (const [intent, n] of perIntent) expect(n, intent).toBe(1);
-  });
-
-  it('marks nothing canonical: compass answers no what-is-new/due/on question for a person', () => {
-    expect(hinted().filter((t) => t._meta!.mint!.canonical).map((t) => t.name)).toEqual([]);
-  });
-
-  it('declares no subject: compass has no listable set of the person’s subjects', () => {
-    expect(hinted().filter((t) => 'subject' in t._meta!.mint!).map((t) => t.name)).toEqual([]);
-  });
-
-  it('gives the search the words a person says for it', () => {
-    expect(tools.find((t) => t.name === 'compass_search_properties')?._meta?.mint?.aliases).toEqual(
+  it('gives the search the words a person says for it', async () => {
+    const search = (await servedTools()).find((t) => t.name === 'compass_search_properties');
+    expect((search?._meta?.mint as { aliases?: string[] }).aliases).toEqual(
       expect.arrayContaining(['homes for sale', 'listings'])
     );
   });
@@ -169,15 +65,13 @@ describe('_meta.mint on tools/list', () => {
 
 describe('withHint', () => {
   it('merges the hint into the _meta of the tool a realty-core registrar registers, keeping its other _meta', async () => {
-    const { withHint, homeMeta } = await import('../src/tools/hints.js');
-    const { z } = await import('zod');
-    const h = await createTestHarness((server) => {
-      const view = withHint(server, homeMeta('lookup'));
-      const cb = async () => ({ content: [] });
-      view.registerTool('named', { description: 'x', inputSchema: z.object({}), _meta: { other: 1 } } as never, cb);
+    const [tool] = await listRegisteredTools((server) => {
+      withHint(server, homeMeta('lookup')).registerTool(
+        'named',
+        { description: 'x', inputSchema: z.object({}), _meta: { other: 1 } } as never,
+        async () => ({ content: [] })
+      );
     });
-    const listed = (await h.client.listTools()).tools as Listed[];
-    await h.close();
-    expect(listed.find((t) => t.name === 'named')?._meta).toEqual({ other: 1, mint: { domain: 'home', intent: 'lookup' } });
+    expect(tool?._meta).toEqual({ other: 1, mint: { domain: 'home', intent: 'lookup' } });
   });
 });
