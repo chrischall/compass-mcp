@@ -3,7 +3,7 @@ import {
   registerSessionTools as registerSharedSessionTools,
   type SessionRegistry,
 } from '@chrischall/mcp-utils/session';
-import { homeMeta, withMintMeta, type MintMeta } from './hints.js';
+import { homeMeta } from './hints.js';
 
 /**
  * MCP tool surface for the Compass session registry.
@@ -44,7 +44,7 @@ export function registerSessionTools(
   server: McpServer,
   registry: SessionRegistry
 ): void {
-  registerSharedSessionTools(withAdditiveSessionWrites(withMintMeta(server, SESSION_MINT)), registry, {
+  registerSharedSessionTools(server, registry, {
     prefix: 'compass',
     serviceLabel: 'Compass',
     // Nothing in compass-mcp reads the registry to route a request — every
@@ -54,56 +54,19 @@ export function registerSessionTools(
     labelOnlyNote:
       'Every compass tool call goes through whichever browser tab the ContextMint Bridge ' +
       'extension is signed into; to read a different account, sign that tab into it.',
-  });
-}
-
-/**
- * Group hints for the trio (the shared registrar takes no `_meta`). The
- * context read is a lookup; the two writes are process-local bookkeeping,
- * not a change to anything at Compass, so they are `other`.
- */
-const SESSION_MINT: Record<string, MintMeta> = {
-  compass_get_session_context: homeMeta('lookup'),
-  compass_register_session: homeMeta('other'),
-  compass_set_active_session: homeMeta('other'),
-};
-
-/**
- * The two session writes, classified by the inverse test. The shared
- * registrar (mcp-utils 3.0.0) sets `readOnlyHint: false` but no
- * `destructiveHint`, which the spec defaults to TRUE — so both were
- * published as destructive. Neither is: they touch only the process-local,
- * label-only registry (nothing routes on it, nothing reaches another person,
- * a restart clears it), and the one piece of prior state either replaces —
- * which session is active — is restored by `compass_set_active_session`.
- */
-const ADDITIVE_SESSION_WRITES = new Set([
-  'compass_register_session',
-  'compass_set_active_session',
-]);
-
-/**
- * A view of `server` whose `registerTool` adds `destructiveHint: false` to
- * the session writes above and passes everything else through untouched.
- */
-function withAdditiveSessionWrites(server: McpServer): McpServer {
-  const registerTool = ((
-    name: string,
-    config: { annotations?: Record<string, unknown> },
-    cb: unknown
-  ) =>
-    (server.registerTool as (n: string, c: unknown, f: unknown) => unknown)(
-      name,
-      ADDITIVE_SESSION_WRITES.has(name)
-        ? { ...config, annotations: { ...config.annotations, destructiveHint: false } }
-        : config,
-      cb
-    )) as McpServer['registerTool'];
-  return new Proxy(server, {
-    get(target, prop) {
-      if (prop === 'registerTool') return registerTool;
-      const value = Reflect.get(target, prop, target) as unknown;
-      return typeof value === 'function' ? value.bind(target) : value;
+    // The trio is process-local bookkeeping: none of it reads or changes
+    // anything at Compass, so all three are `other` (the shared registrar
+    // takes one `_meta` for the trio).
+    _meta: homeMeta('other'),
+    // The shared registrar sets `readOnlyHint: false` on the two writes but no
+    // `destructiveHint`, which the spec defaults to TRUE. Neither destroys
+    // anything: they touch only the process-local, label-only registry
+    // (nothing routes on it, nothing reaches another person, a restart clears
+    // it), and the one piece of prior state either replaces — which session
+    // is active — is restored by `compass_set_active_session`.
+    annotations: {
+      register: { destructiveHint: false },
+      setActive: { destructiveHint: false },
     },
   });
 }

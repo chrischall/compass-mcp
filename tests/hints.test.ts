@@ -58,7 +58,7 @@ const EXPECTED_INTENT: Record<string, string> = {
   compass_get_by_address: 'lookup',
   compass_resolve_addresses: 'lookup',
   compass_get_agent_listings: 'lookup',
-  compass_get_session_context: 'lookup',
+  compass_get_session_context: 'other',
   compass_register_session: 'other',
   compass_set_active_session: 'other',
 };
@@ -167,21 +167,17 @@ describe('_meta.mint on tools/list', () => {
   });
 });
 
-describe('withMintMeta', () => {
-  it('adds the named tool’s hint, keeps its other _meta, and passes every other tool through untouched', async () => {
-    const { withMintMeta, homeMeta } = await import('../src/tools/hints.js');
+describe('withHint', () => {
+  it('merges the hint into the _meta of the tool a realty-core registrar registers, keeping its other _meta', async () => {
+    const { withHint, homeMeta } = await import('../src/tools/hints.js');
     const { z } = await import('zod');
     const h = await createTestHarness((server) => {
-      const view = withMintMeta(server, { named: homeMeta('lookup') });
-      const cfg = (meta?: Record<string, unknown>) => ({ description: 'x', inputSchema: z.object({}), ...(meta ? { _meta: meta } : {}) });
+      const view = withHint(server, homeMeta('lookup'));
       const cb = async () => ({ content: [] });
-      view.registerTool('named', cfg({ other: 1 }), cb);
-      view.registerTool('plain', cfg(), cb);
-      expect(view.isConnected()).toBe(false);
+      view.registerTool('named', { description: 'x', inputSchema: z.object({}), _meta: { other: 1 } } as never, cb);
     });
     const listed = (await h.client.listTools()).tools as Listed[];
     await h.close();
     expect(listed.find((t) => t.name === 'named')?._meta).toEqual({ other: 1, mint: { domain: 'home', intent: 'lookup' } });
-    expect(listed.find((t) => t.name === 'plain')?._meta).toBeUndefined();
   });
 });

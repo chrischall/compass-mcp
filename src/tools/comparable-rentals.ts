@@ -42,7 +42,7 @@ export function registerComparableRentalsTools(
         idempotentHint: true,
         openWorldHint: true,
       },
-      _meta: homeMeta('lookup', ['rentals', 'rent', 'rental comps']),
+      _meta: homeMeta('lookup', { aliases: ['rentals', 'rent', 'rental comps'] }),
       inputSchema: z.object({
         url: z
           .string()

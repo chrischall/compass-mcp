@@ -11,7 +11,8 @@
 // adapter and keep only what's compass-specific: the port/serverName/domain
 // pins and the `defaultSubdomain: 'www'` choice (every relative compass path is
 // served from www.compass.com). The verb adapters forward `FetchproxyServerOpts`
-// verbatim, so the compass contract is intact — port 37149, fetchTimeoutMs /
+// verbatim, so the compass contract is intact — the port left to the server
+// (FETCHPROXY_WS_PORT ?? 37149) unless COMPASS_WS_PORT sets one, fetchTimeoutMs /
 // revive defaults from the server (0.10.0: keepAliveIntervalMs default 25_000
 // too), and the typed FetchproxyBridgeDownError / FetchproxyTimeoutError thrown
 // straight through on bridge failure.
@@ -36,10 +37,13 @@ export {
   FetchproxyTimeoutError,
 } from '@chrischall/mcp-utils/fetchproxy';
 
-const DEFAULT_PORT = 37_149;
-
 export interface FetchproxyTransportOptions {
-  port?: number;
+  /**
+   * The bridge port. Leave it unset (the default) so `@fetchproxy/server`
+   * applies `FETCHPROXY_WS_PORT ?? 37149` — the port the whole fleet shares
+   * and the ContextMint Bridge extension dials. Only `COMPASS_WS_PORT` sets it.
+   */
+  port?: number | undefined;
   /** MCP server name announced to the extension. Defaults to 'compass-mcp'. */
   server?: string;
   /** MCP server version. Should match package.json + the banner in index.ts. */
@@ -65,7 +69,7 @@ export class FetchproxyTransport implements CompassTransport {
 
   constructor(opts: FetchproxyTransportOptions) {
     this.inner = createFetchproxyTransport({
-      port: opts.port ?? DEFAULT_PORT,
+      ...(opts.port !== undefined ? { port: opts.port } : {}),
       serverName: opts.server ?? 'compass-mcp',
       version: opts.version,
       // Subdomains of compass.com (www, photos, etc.) match automatically.

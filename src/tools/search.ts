@@ -268,7 +268,7 @@ export function registerSearchTools(
         idempotentHint: true,
         openWorldHint: true,
       },
-      _meta: homeMeta('lookup', ['homes for sale', 'houses for sale', 'listings', 'real estate', 'house hunting']),
+      _meta: homeMeta('lookup', { aliases: ['homes for sale', 'houses for sale', 'listings', 'real estate', 'house hunting'] }),
       inputSchema: z.object({
         view: viewArg(),
         location: z

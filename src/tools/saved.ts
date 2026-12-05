@@ -45,7 +45,7 @@ export function registerSavedTools(
         idempotentHint: true,
         openWorldHint: true,
       },
-      _meta: homeMeta('lookup', ['saved homes', 'favorites']),
+      _meta: homeMeta('lookup', { aliases: ['saved homes', 'favorites'] }),
       inputSchema: z.object({}),
     },
     async () => {
@@ -65,7 +65,7 @@ export function registerSavedTools(
         idempotentHint: true,
         openWorldHint: true,
       },
-      _meta: homeMeta('lookup', ['saved searches']),
+      _meta: homeMeta('lookup', { aliases: ['saved searches'] }),
       inputSchema: z.object({}),
     },
     async () => {

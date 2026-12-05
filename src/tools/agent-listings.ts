@@ -124,7 +124,7 @@ export function registerAgentListingsTools(
         idempotentHint: true,
         openWorldHint: true,
       },
-      _meta: homeMeta('lookup', ['realtor', 'agent', 'agent listings']),
+      _meta: homeMeta('lookup', { aliases: ['realtor', 'agent', 'agent listings'] }),
       inputSchema: z.object({
         view: viewArg(),
         slug: z
