@@ -6,7 +6,7 @@ import {
 import { SessionNotAuthenticatedError, type CompassClient } from '../../src/client.js';
 import { registerResolveAddressesTools } from '../../src/tools/resolve-addresses.js';
 import { registerByAddressTools } from '../../src/tools/by-address.js';
-import { createTestHarness, parseToolResult } from '../helpers.js';
+import { createTestHarness, parseToolResult } from '@chrischall/mcp-utils/test';
 
 const mockFetchHtml = vi.fn();
 const mockFetchJson = vi.fn();

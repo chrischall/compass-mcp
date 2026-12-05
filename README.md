@@ -102,10 +102,7 @@ npm run build
 
 ### One-time browser setup
 
-compass-mcp talks to your browser through the **ContextMint Bridge** extension, which is shared across every fetchproxy-based MCP (zillow-mcp, opentable-mcp, resy-mcp, …). Install it once from the [ContextMint Bridge releases](https://github.com/nullnet-app/contextmint-bridge/releases):
-
-- **Chrome:** download the Chrome zip, unzip it, then `chrome://extensions` → toggle Developer mode → Load unpacked → pick the unzipped folder.
-- **Safari:** the bridge ships inside the ContextMint app; you enable it in Safari's settings. The ContextMint app has no public download yet, so there is no Safari install link to give — use Chrome for now.
+compass-mcp talks to your browser through the **ContextMint Bridge** extension, which is shared across every fetchproxy-based MCP (zillow-mcp, opentable-mcp, resy-mcp, …). It is listed as **ContextMint Bridge** in the Chrome Web Store and, for Safari, the App Store. The fallback is a Chrome zip from the [ContextMint Bridge releases](https://github.com/nullnet-app/contextmint-bridge/releases), unzipped and loaded via `chrome://extensions` → Developer mode → Load unpacked. On the first request the extension shows an 8-digit pair code (`NNNN-NNNN`) to approve; the trust then persists.
 
 **Where it comes from.** ContextMint Bridge is the fetchproxy browser extension under its new name, from the same maintainer — fetchproxy's own README ([Extension](https://github.com/chrischall/fetchproxy#extension)) points to it. Its source is public at [nullnet-app/contextmint-bridge](https://github.com/nullnet-app/contextmint-bridge): build it yourself (its README covers `npm run build`), or check a release zip against the `.sha256` file published beside it:
 

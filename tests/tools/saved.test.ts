@@ -1,7 +1,7 @@
 import { describe, it, expect, afterAll } from 'vitest';
 import type { CompassClient } from '../../src/client.js';
 import { registerSavedTools } from '../../src/tools/saved.js';
-import { createTestHarness } from '../helpers.js';
+import { createTestHarness } from '@chrischall/mcp-utils/test';
 
 let harness: Awaited<ReturnType<typeof createTestHarness>>;
 afterAll(async () => {

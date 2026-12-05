@@ -3,7 +3,7 @@ import {
   registerMortgageTools,
   toCompassMortgage,
 } from '../../src/tools/mortgage.js';
-import { createTestHarness, parseToolResult } from '../helpers.js';
+import { createTestHarness, parseToolResult } from '@chrischall/mcp-utils/test';
 
 let harness: Awaited<ReturnType<typeof createTestHarness>>;
 afterAll(async () => {
@@ -39,7 +39,7 @@ describe('toCompassMortgage adapter shape (realty-core → compass)', () => {
   });
 
   it('drops total_paid_over_loan and the interest_rate echo', () => {
-    const out = toCompassMortgage(breakdown) as Record<string, unknown>;
+    const out = toCompassMortgage(breakdown) as unknown as Record<string, unknown>;
     expect(out.total_paid_over_loan).toBeUndefined();
     expect(out.interest_rate).toBeUndefined();
     expect(out.monthly_total).toBeUndefined();

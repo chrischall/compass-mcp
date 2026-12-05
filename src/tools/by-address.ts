@@ -621,7 +621,7 @@ export function registerByAddressTools(
         idempotentHint: true,
         openWorldHint: true,
       },
-      _meta: homeMeta('lookup', ['address', 'look up an address']),
+      _meta: homeMeta('lookup', { aliases: ['address', 'look up an address'] }),
       inputSchema: z.object({
         view: viewArg(),
         address: z

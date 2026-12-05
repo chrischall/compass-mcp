@@ -81,7 +81,7 @@ export function registerCompareTools(
         idempotentHint: true,
         openWorldHint: true,
       },
-      _meta: homeMeta('lookup', ['compare homes', 'side by side']),
+      _meta: homeMeta('lookup', { aliases: ['compare homes', 'side by side'] }),
       inputSchema: z.object({
         targets: z
           .array(

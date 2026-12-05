@@ -6,7 +6,7 @@ import {
 } from '@fetchproxy/server';
 import type { CompassClient } from '../../src/client.js';
 import { buildSummary, registerCompareTools } from '../../src/tools/compare.js';
-import { createTestHarness, parseToolResult } from '../helpers.js';
+import { createTestHarness, parseToolResult } from '@chrischall/mcp-utils/test';
 
 const mockFetchHtml = vi.fn();
 const mockFetchJson = vi.fn();

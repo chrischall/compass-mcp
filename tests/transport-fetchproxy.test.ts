@@ -4,7 +4,7 @@
 // start/close lifecycle + the fetch / requestJson / runProbe verb passthroughs
 // are factored into `createFetchproxyTransport`. compass's FetchproxyTransport
 // is now a thin class that delegates to that inner adapter, keeping only the
-// compass-specific pins (port 37149, serverName, compass.com domain,
+// compass-specific pins (serverName, compass.com domain,
 // `defaultSubdomain: 'www'`) and the requestJson method-mapping (compass takes
 // the method inside `init`; the adapter takes it positionally).
 //
@@ -282,7 +282,7 @@ describe('FetchproxyTransport', () => {
     expect(inner.close).toHaveBeenCalledTimes(1);
   });
 
-  it('constructs the inner adapter with port 37149, compass.com domain, and defaultSubdomain: www', async () => {
+  it('constructs the inner adapter with compass.com domain and defaultSubdomain: www, leaving the port unset', async () => {
     // The adapter owns FetchproxyServer construction; assert compass passes the
     // right pins by capturing createFetchproxyTransport's options.
     const seen: Array<Record<string, unknown>> = [];
@@ -314,7 +314,6 @@ describe('FetchproxyTransport', () => {
 
     expect(seen).toHaveLength(1);
     expect(seen[0]).toMatchObject({
-      port: 37149,
       serverName: 'compass-mcp',
       version: '1.2.3',
       domains: ['compass.com'],
@@ -326,6 +325,12 @@ describe('FetchproxyTransport', () => {
     });
     // 0.10.0 default of 25_000 — not forwarded explicitly (fetchproxy#71).
     expect(seen[0]).not.toHaveProperty('keepAliveIntervalMs');
+    // No port unless COMPASS_WS_PORT set one, so @fetchproxy/server applies
+    // FETCHPROXY_WS_PORT ?? 37149 — a hard-coded 37149 here defeated that.
+    expect(seen[0]).not.toHaveProperty('port');
+
+    new PatchedTransport({ version: '1.2.3', port: 39_731 });
+    expect(seen[1]).toMatchObject({ port: 39_731 });
 
     vi.doUnmock('@chrischall/mcp-utils/fetchproxy');
     vi.resetModules();

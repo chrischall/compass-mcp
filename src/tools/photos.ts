@@ -79,7 +79,7 @@ export function registerPhotosTools(
         idempotentHint: true,
         openWorldHint: true,
       },
-      _meta: homeMeta('lookup', ['photos', 'pictures']),
+      _meta: homeMeta('lookup', { aliases: ['photos', 'pictures'] }),
       inputSchema: z.object({
         url: z
           .string()

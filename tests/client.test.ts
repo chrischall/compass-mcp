@@ -18,6 +18,7 @@ function stubTransport(
   return {
     start: vi.fn().mockResolvedValue(undefined),
     close: vi.fn().mockResolvedValue(undefined),
+    runProbe: vi.fn(),
     fetch: vi.fn().mockImplementation(handler),
     // Mirror the fetchproxy 0.10.0 `requestJson` envelope over the same
     // handler: build the FetchInit (Accept + Content-Type defaults,

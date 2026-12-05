@@ -1,25 +1,24 @@
-// Invariant: .claude-plugin/plugin.json declares its MCP config under the
-// `mcpServers` key Claude Code actually reads. An `mcp` key is silently
-// ignored (`claude plugin validate`: "Unknown field 'mcp'") — it only ever
-// worked here because ./.mcp.json is also the default location.
+// Publish-time invariants (package.json / plugin.json / .mcp.json /
+// server.json / the mcpb manifest schema) and the manifest/README tool roster,
+// from the mcp-utils /test kit. plugin.json must declare its MCP config under
+// `mcpServers` — an `mcp` key is silently ignored by Claude Code.
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { checkManifestRoster, checkPackaging } from '@chrischall/mcp-utils/test';
+import { servedTools } from './_tools.js';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const plugin = JSON.parse(
-  readFileSync(join(ROOT, '.claude-plugin', 'plugin.json'), 'utf8')
-) as Record<string, unknown>;
+const ROOT = join(import.meta.dirname, '..');
 
-describe('plugin packaging', () => {
-  it('declares the MCP config under `mcpServers`, not the ignored `mcp` key', () => {
-    expect(plugin).not.toHaveProperty('mcp');
-    expect(plugin.mcpServers).toBe('./.mcp.json');
+describe('packaging', () => {
+  it('passes the fleet packaging checks', () => {
+    expect(checkPackaging({ root: ROOT })).toEqual([]);
   });
 
-  it('points `mcpServers` at a file that exists', () => {
-    expect(typeof plugin.mcpServers).toBe('string');
-    expect(existsSync(join(ROOT, plugin.mcpServers as string))).toBe(true);
+  // fleet-audit#383 / #1227: Claude Desktop shows the .mcpb manifest's tools[]
+  // at install time, and the README table is how a reader discovers a tool.
+  it('manifest.json and the README name exactly the served tools', async () => {
+    expect(
+      checkManifestRoster({ root: ROOT, registered: await servedTools(), readme: true, prefix: 'compass' })
+    ).toEqual([]);
   });
 });

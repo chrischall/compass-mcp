@@ -7,7 +7,7 @@ import {
   type MortgageBreakdown,
 } from '@chrischall/realty-core';
 import { minifiedResult } from '../mcp.js';
-import { homeMeta, withMintMeta } from './hints.js';
+import { homeMeta, withHint } from './hints.js';
 
 /**
  * Local-only mortgage / PITI calculator. No network — fully
@@ -54,11 +54,9 @@ export const toCompassMortgage: (b: MortgageBreakdown) => CompassMortgageResult 
  * description and math all live there.
  */
 export function registerMortgageTools(server: McpServer): void {
-  // realty-core's registrar takes no `_meta`; the view adds the group hint.
+  // realty-core's registrar takes no `_meta`; withHint adds the group hint.
   registerMortgageTool(
-    withMintMeta(server, {
-      compass_calculate_mortgage: homeMeta('lookup', ['mortgage', 'monthly payment']),
-    }),
+    withHint(server, homeMeta('lookup', { aliases: ['mortgage', 'monthly payment'] })),
     {
       z,
       prefix: 'compass',

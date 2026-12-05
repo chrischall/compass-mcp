@@ -3,7 +3,7 @@ import {
   computeAffordability,
   registerAffordabilityTools,
 } from '../../src/tools/affordability.js';
-import { createTestHarness, parseToolResult } from '../helpers.js';
+import { createTestHarness, parseToolResult } from '@chrischall/mcp-utils/test';
 
 let harness: Awaited<ReturnType<typeof createTestHarness>>;
 afterAll(async () => {

@@ -2,8 +2,9 @@
 // compass-mcp entrypoint.
 //
 // Boot sequence:
-//   1. Construct a FetchproxyTransport listening on 127.0.0.1:37149.
-//      The shared ContextMint Bridge Chrome/Safari extension — installed
+//   1. Construct a FetchproxyTransport. Its port is left unset unless
+//      COMPASS_WS_PORT overrides it, so @fetchproxy/server applies
+//      FETCHPROXY_WS_PORT ?? 37149 — the port the whole fleet shares. The shared ContextMint Bridge Chrome/Safari extension — installed
 //      separately, not in this repo — connects here.
 //      See https://github.com/nullnet-app/contextmint-bridge/releases.
 //   2. CompassClient.start() — brings the transport up. This MUST run
@@ -21,6 +22,7 @@
 // only what's compass-specific: the transport/client construction (which
 // must come first) and the registrar list.
 import { runMcp, readPortEnv } from '@chrischall/mcp-utils';
+import { FETCHPROXY_DEFAULT_PORT } from '@chrischall/mcp-utils/fetchproxy';
 import { createSessionRegistry } from '@chrischall/mcp-utils/session';
 import { CompassClient } from './client.js';
 import { FetchproxyTransport } from './transport-fetchproxy.js';
@@ -43,9 +45,10 @@ import { registerAgentListingsTools } from './tools/agent-listings.js';
 const VERSION = '1.2.0'; // x-release-please-version
 
 // Hardened port read (trim; blank / 'null' / 'undefined' / unsubstituted
-// `${...}` placeholders / junk / out-of-range all fall back to the default
-// 37149 instead of handing NaN to the WS server).
-const port = readPortEnv('COMPASS_WS_PORT', 37149);
+// `${...}` placeholders / junk / out-of-range all read as unset instead of
+// handing NaN to the WS server). Unset leaves the port to @fetchproxy/server
+// (FETCHPROXY_WS_PORT ?? 37149); passing 37149 here would defeat that.
+const port = readPortEnv('COMPASS_WS_PORT');
 
 const transport = new FetchproxyTransport({ port, version: VERSION });
 
@@ -80,7 +83,7 @@ await runMcp<CompassClient>({
     registerAgentListingsTools,
   ],
   banner:
-    `[compass-mcp] v${VERSION} — WebSocket bridge via @fetchproxy/server on 127.0.0.1:${port}. ` +
+    `[compass-mcp] v${VERSION} — WebSocket bridge via @fetchproxy/server on 127.0.0.1:${port ?? readPortEnv('FETCHPROXY_WS_PORT', FETCHPROXY_DEFAULT_PORT)}. ` +
     'Install the ContextMint Bridge extension (see https://github.com/nullnet-app/contextmint-bridge/releases) ' +
     'and sign into compass.com. This project was developed and is maintained by AI (Claude). ' +
     'Use at your own discretion.',

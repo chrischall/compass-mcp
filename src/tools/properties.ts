@@ -794,7 +794,7 @@ export function registerPropertyTools(
         idempotentHint: true,
         openWorldHint: true,
       },
-      _meta: homeMeta('lookup', ['house', 'home', 'listing', 'property details']),
+      _meta: homeMeta('lookup', { aliases: ['house', 'home', 'listing', 'property details'] }),
       inputSchema: z.object({
         url: z
           .string()

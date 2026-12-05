@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
+import { toIsoDateUtc } from '@chrischall/mcp-utils';
 import type { CompassClient } from '../client.js';
 import { viewArg, viewResponse } from '../view.js';
 import { extractPidFromUrl } from '../url.js';
@@ -47,7 +48,7 @@ export function formatHistoryEvent(
   return {
     date:
       typeof raw.timestamp === 'number'
-        ? new Date(raw.timestamp).toISOString().slice(0, 10)
+        ? toIsoDateUtc(new Date(raw.timestamp))
         : undefined,
     event: raw.localizedStatus,
     status: raw.status,
@@ -132,7 +133,7 @@ export function buildEventsNormalized(
   const out: NormalizedEvent[] = [];
   for (const { raw, type } of recognized) {
     const entry: NormalizedEvent = {
-      date: new Date(raw.timestamp as number).toISOString().slice(0, 10),
+      date: toIsoDateUtc(new Date(raw.timestamp as number)),
       type,
     };
     if (typeof raw.price === 'number') entry.price = raw.price;
@@ -170,7 +171,7 @@ export function registerHistoryTools(
         idempotentHint: true,
         openWorldHint: true,
       },
-      _meta: homeMeta('lookup', ['price history', 'sold price', 'price drop']),
+      _meta: homeMeta('lookup', { aliases: ['price history', 'sold price', 'price drop'] }),
       inputSchema: z.object({
         url: z
           .string()

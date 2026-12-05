@@ -22,7 +22,7 @@ import {
   type SessionRegistry,
 } from '@chrischall/mcp-utils/session';
 import { registerSessionTools } from '../../src/tools/session.js';
-import { createTestHarness, parseToolResult } from '../helpers.js';
+import { createTestHarness, parseToolResult } from '@chrischall/mcp-utils/test';
 
 let h: Awaited<ReturnType<typeof createTestHarness>>;
 let registry: SessionRegistry;

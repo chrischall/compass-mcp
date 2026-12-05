@@ -8,7 +8,7 @@ import {
   registerPropertyTools,
   resolvePathFromSha,
 } from '../../src/tools/properties.js';
-import { createTestHarness, parseToolResult } from '../helpers.js';
+import { createTestHarness, parseToolResult } from '@chrischall/mcp-utils/test';
 
 const mockFetchHtml = vi.fn();
 const mockFetchJson = vi.fn();
