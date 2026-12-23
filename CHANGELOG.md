@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.2.2](https://github.com/chrischall/compass-mcp/compare/v1.2.1...v1.2.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** bump @chrischall/mcp-utils to 3.17.1 ([#320](https://github.com/chrischall/compass-mcp/issues/320)) ([3bdcc4a](https://github.com/chrischall/compass-mcp/commit/3bdcc4a86266334391ca5ee5a81d80537b4f0921))
+* **deps:** bump the MCP SDK to 2.6.0 ([#321](https://github.com/chrischall/compass-mcp/issues/321)) ([5328416](https://github.com/chrischall/compass-mcp/commit/532841620c6afcdc7806b7ab9f0d3e3e23a95c13))
+
+
+### Documentation
+
+* **readme:** say the ContextMint Bridge store listings aren't public yet ([#319](https://github.com/chrischall/compass-mcp/issues/319)) ([f82b437](https://github.com/chrischall/compass-mcp/commit/f82b437e2f6eb08f85b15645e00cd1c0dad92aec))
+* **skills:** regenerate the setup section(s) of SKILL.md ([#316](https://github.com/chrischall/compass-mcp/issues/316)) ([185b6b3](https://github.com/chrischall/compass-mcp/commit/185b6b3695c11635e77da9a8fa845e2818945b1c))
+
 ## [1.2.1](https://github.com/chrischall/compass-mcp/compare/v1.2.0...v1.2.1) (2026-12-20)
 
 
