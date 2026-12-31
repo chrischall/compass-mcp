@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.3](https://github.com/chrischall/compass-mcp/compare/v1.2.2...v1.2.3) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** bump @chrischall/mcp-utils to 3.17.2 and fetchproxy to 3.10.1 ([#325](https://github.com/chrischall/compass-mcp/issues/325)) ([a86e464](https://github.com/chrischall/compass-mcp/commit/a86e4647a974eaa4c8c811104d9a63c778f4558e))
+* **deps:** bump @chrischall/realty-core from 0.6.4 to 0.6.5 in the production-dependencies group ([#323](https://github.com/chrischall/compass-mcp/issues/323)) ([91fdc70](https://github.com/chrischall/compass-mcp/commit/91fdc701efc1b1eeff73fa47933d02489af769e8))
+
 ## [1.2.2](https://github.com/chrischall/compass-mcp/compare/v1.2.1...v1.2.2) (2026-12-23)
 
 
